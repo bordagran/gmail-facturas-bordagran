@@ -68,7 +68,7 @@ from googleapiclient.discovery import build
 # CONSTANTES GLOBALES
 # ─────────────────────────────────────────────────────────
 
-VERSION = "v3.4.8"
+VERSION = "v3.4.9"
 
 TRIMESTRES_DEFAULT = [
     ("Q1-2025", "2025/01/01", "2025/04/01"),

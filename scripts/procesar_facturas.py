@@ -963,7 +963,10 @@ def _extraer_datos_felt(texto: str) -> dict:
     # antes de los importes y otros despues; por eso no se usa su posicion como
     # condicion. En su lugar se valida la identidad fiscal base + IVA = total.
     resumenes = re.finditer(
-        r"(\d{1,3}(?:\.\d{3})*,\d{2})\s+"
+        # Algunos PDF extraen Bruto y Base; otros solo Base. El primer
+        # importe es por tanto opcional, pero la identidad contable sigue
+        # siendo obligatoria antes de aceptar el resultado.
+        r"(?:(\d{1,3}(?:\.\d{3})*,\d{2})\s+)?"
         r"(\d{1,3}(?:\.\d{3})*,\d{2})\s+"
         r"(\d{1,2})\s*%\s+"
         r"(\d{1,3}(?:\.\d{3})*,\d{2})\s+"

@@ -5,6 +5,8 @@
 - El resumen fiscal de Felt valida ahora `base + IVA = total` y ya no depende
   de que el encabezado `TOTAL FACTURA` aparezca despues de los importes en el
   texto extraido del PDF.
+- Acepta tanto el resumen con `Bruto + Base` como el formato que extrae solo
+  `Base + % IVA + cuota + total`.
 
 ## [3.4.8] - 2026-11-17 — Seguridad de clasificacion Q1-2026
 

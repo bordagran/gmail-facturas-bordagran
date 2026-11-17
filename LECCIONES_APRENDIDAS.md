@@ -1206,3 +1206,6 @@ esten extraidos correctamente. v3.4.8.
 despues de los importes al extraer un PDF de Felt. El parser valida ahora
 `base + IVA = total` en lugar de depender del orden visual del encabezado.
 No aceptar un total Felt hasta que cumpla esa identidad. v3.4.9.
+
+**Formato alternativo:** pdfplumber puede omitir la columna Bruto y devolver
+solo `Base + % IVA + cuota + total`; el primer importe se trata como opcional.
