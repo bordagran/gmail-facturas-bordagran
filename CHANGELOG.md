@@ -1,5 +1,11 @@
 # CHANGELOG — gmail-facturas-bordagran
 
+## [3.4.9] - 2026-11-17 — Parser Felt independiente del orden visual
+
+- El resumen fiscal de Felt valida ahora `base + IVA = total` y ya no depende
+  de que el encabezado `TOTAL FACTURA` aparezca despues de los importes en el
+  texto extraido del PDF.
+
 ## [3.4.8] - 2026-11-17 — Seguridad de clasificacion Q1-2026
 
 - Corregido el parser de Felt: extrae base, IVA y total del resumen fiscal sin

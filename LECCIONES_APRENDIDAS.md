@@ -1201,3 +1201,8 @@ del mismo cargo.
 **Regla permanente:** Ninguna carga real de trimestre se ejecuta hasta que su
 dry-run no sea coherente con estas puertas y los importes fiscales criticos
 esten extraidos correctamente. v3.4.8.
+
+**Correccion posterior:** El encabezado `TOTAL FACTURA` puede estar antes o
+despues de los importes al extraer un PDF de Felt. El parser valida ahora
+`base + IVA = total` en lugar de depender del orden visual del encabezado.
+No aceptar un total Felt hasta que cumpla esa identidad. v3.4.9.

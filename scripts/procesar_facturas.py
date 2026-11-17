@@ -959,24 +959,33 @@ def _extraer_datos_felt(texto: str) -> dict:
         if mes_num:
             resultado["fecha"] = f"{int(dia):02d}/{mes_num:02d}/{anno}"
 
-    # Resumen fiscal de Felt. Requiere los cinco importes consecutivos para no
-    # confundir precios unitarios o cantidades de las lineas de producto.
-    resumen = re.search(
+    # Resumen fiscal de Felt. Algunos PDFs ponen el encabezado TOTAL FACTURA
+    # antes de los importes y otros despues; por eso no se usa su posicion como
+    # condicion. En su lugar se valida la identidad fiscal base + IVA = total.
+    resumenes = re.finditer(
         r"(\d{1,3}(?:\.\d{3})*,\d{2})\s+"
         r"(\d{1,3}(?:\.\d{3})*,\d{2})\s+"
         r"(\d{1,2})\s*%\s+"
         r"(\d{1,3}(?:\.\d{3})*,\d{2})\s+"
-        r"(\d{1,3}(?:\.\d{3})*,\d{2})"
-        r"(?=[\s\S]{0,180}TOTAL\s+FACTURA)",
+        r"(\d{1,3}(?:\.\d{3})*,\d{2})",
         texto,
         re.IGNORECASE,
     )
-    if resumen:
-        bruto, base, iva_pct, iva_eur, total = resumen.groups()
-        resultado["base"] = parse_importe(base)
-        resultado["iva_pct"] = float(iva_pct)
-        resultado["iva_eur"] = parse_importe(iva_eur)
-        resultado["total"] = parse_importe(total)
+    candidatos = []
+    for resumen in resumenes:
+        bruto, base_raw, iva_pct_raw, iva_raw, total_raw = resumen.groups()
+        base = parse_importe(base_raw)
+        iva_eur = parse_importe(iva_raw)
+        total = parse_importe(total_raw)
+        if base is not None and iva_eur is not None and total is not None:
+            if abs((base + iva_eur) - total) <= 0.02:
+                candidatos.append((total, base, float(iva_pct_raw), iva_eur))
+    if candidatos:
+        total, base, iva_pct, iva_eur = max(candidatos)
+        resultado["base"] = base
+        resultado["iva_pct"] = iva_pct
+        resultado["iva_eur"] = iva_eur
+        resultado["total"] = total
 
     return resultado
 
