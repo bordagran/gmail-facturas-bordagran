@@ -75,5 +75,16 @@
     "motivo": "Documento personal del usuario / tramite personal / no proveedor fiscal de Bordagran",
     "accion": "no_insertar_facturas",
     "notas": "IMSERSO envia resguardos de justificante de solicitud (tramites personales del usuario). No imputable como gasto fiscal de Bordagran. Remitente: noresponder@imserso.gob.es / dominio imserso.gob.es. v3.4.7 L-068."
+  },
+  {
+    "email": "no-reply.store@tiendanimal.es",
+    "palabras_clave": [
+      "tiendanimal",
+      "tiendanimal.es",
+      "ticket_fs"
+    ],
+    "motivo": "Compra personal / no proveedor fiscal de Bordagran",
+    "accion": "no_insertar_facturas",
+    "notas": "Tiendanimal esta clasificado en MAESTRO_PROVEEDORES como No fiscal y Excluir. Sus tickets no deben generar candidatos ni filas fiscales. v3.4.8 L-069."
   }
 ]

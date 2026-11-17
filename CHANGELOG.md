@@ -1,5 +1,17 @@
 # CHANGELOG — gmail-facturas-bordagran
 
+## [3.4.8] - 2026-11-17 — Seguridad de clasificacion Q1-2026
+
+- Corregido el parser de Felt: extrae base, IVA y total del resumen fiscal sin
+  confundir el 21 % con el importe total.
+- MAESTRO_PROVEEDORES respeta ahora `Estado por defecto = Excluir` y
+  `Accion automatica = Excluir…` aunque falte el estado de validacion heredado.
+- El historico excluye por nombre de archivo confirmaciones de pedido,
+  documentos Turnover y receipts duplicados de Anthropic.
+- Tiendanimal queda excluido de forma explicita como gasto no fiscal.
+- Sin cambios en Gmail, Drive ni Google Sheets: requiere un nuevo dry-run y
+  revision antes de una carga real.
+
 ## [3.3.0] - 2026-06-23 — BORRADOR (rama feature/v3.3.0-maestro-proveedores-dashboard)
 
 ### Objetivo

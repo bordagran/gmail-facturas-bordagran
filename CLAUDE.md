@@ -349,6 +349,9 @@ futuras sesiones (y futuros agentes) no repitan el mismo error.
 | Facturas antiguas | No modificar automáticamente al validar proveedor en Maestro |
 
 | DIGI / digimobil.es | Proveedor fiscal válido. Facturas emitidas a Elizabeth Vicci son procedentes para Bordagran/autónoma. Estado `Registrada` si extracción completa. NO marcar `Revisar` por titular. NIF/NIE personal NO guardar en repo. (L-064) |
+| Tiendanimal | Compra personal/no fiscal: excluir por Maestro y exclusiones, nunca aplicar IVA por defecto. (L-069) |
+| Felt | El bloque fiscal completo prevalece sobre el parser genérico; verificar base + IVA + total, no aceptar el 21 % como total. (L-069) |
+| Confirmaciones/receipts | `CONFIRMACION_PEDIDO_*`, `Turnover_*` y `Receipt-*` de Anthropic no son nuevas facturas registrables. (L-069) |
 
 
 

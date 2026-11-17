@@ -1177,3 +1177,27 @@ generando un pendiente erroneo o incluso una fila incorrecta en el Sheet.
 **Regla permanente:** Nunca tratar IMSERSO como proveedor fiscal de Bordagran.
 Cualquier email de `imserso.gob.es` o PDF con `resguardo_justificante` debe quedar
 excluido. v3.4.7.
+
+---
+
+## L-069 -- Q1 2026: puertas fiscales antes de la carga real (2026-11-17)
+
+**Contexto:** El dry-run de Q1-2026 detecto cuatro errores de clasificacion que
+habrian contaminado una carga historica: las facturas Felt devolvian `21` como
+total por una lectura incorrecta del resumen, Tiendanimal reaparecia pese a
+estar configurado como No fiscal/Excluir, las confirmaciones de pedido de
+Textilolius se proponian como facturas y Anthropic proponia Invoice y Receipt
+del mismo cargo.
+
+**Fix:**
+- Parser Felt: extrae el bloque completo bruto/base/% IVA/cuota/total y lo
+  usa como fuente prioritaria.
+- Maestro: `Estado por defecto = Excluir` y `Accion automatica = Excluir…`
+  excluyen aunque la columna de validacion antigua este vacia.
+- Historico: `CONFIRMACION_PEDIDO_*`, `Turnover_*` y `Receipt-*` de Anthropic
+  se descartan antes del clasificador por palabras.
+- Tiendanimal queda tambien en `references/exclusiones.json`.
+
+**Regla permanente:** Ninguna carga real de trimestre se ejecuta hasta que su
+dry-run no sea coherente con estas puertas y los importes fiscales criticos
+esten extraidos correctamente. v3.4.8.

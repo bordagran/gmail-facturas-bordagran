@@ -68,7 +68,7 @@ from googleapiclient.discovery import build
 # CONSTANTES GLOBALES
 # ─────────────────────────────────────────────────────────
 
-VERSION = "v3.4.2"
+VERSION = "v3.4.8"
 
 TRIMESTRES_DEFAULT = [
     ("Q1-2025", "2025/01/01", "2025/04/01"),
@@ -91,6 +91,7 @@ TIPO_JUST_BANCARIO   = "justificante_bancario"
 TIPO_INFORME_SEO     = "informe_seo"
 TIPO_CV_PERSONAL     = "cv_documento_personal"
 TIPO_PEDIDO_ALBARAN  = "pedido_albaran"
+TIPO_RECIBO_DUPLICADO = "recibo_duplicado"
 TIPO_DESCONOCIDO     = "desconocido"
 
 CONFIANZA_ALTA  = "ALTA"
@@ -101,7 +102,7 @@ TIPOS_FISCALES_H   = {TIPO_FACTURA, TIPO_RECIBO}
 TIPOS_NO_FISCALES_H = {
     TIPO_PRESUPUESTO, TIPO_TARIFA, TIPO_DISENO_ARTE,
     TIPO_MANDATO_SEPA, TIPO_JUST_BANCARIO, TIPO_INFORME_SEO,
-    TIPO_CV_PERSONAL, TIPO_PEDIDO_ALBARAN,
+    TIPO_CV_PERSONAL, TIPO_PEDIDO_ALBARAN, TIPO_RECIBO_DUPLICADO,
 }
 
 # ── CSV fields ──────────────────────────────────────────
@@ -275,6 +276,27 @@ def clasificar_documento_historico(
 
     No toca procesar_facturas.py. Sin side-effects. Solo lectura.
     """
+    # Antes del score, aplicar puertas deterministas por tipo de archivo. Son
+    # mas fiables que una palabra "factura" incrustada en una confirmacion.
+    nombre_archivo = (nombre_pdf or "").strip().lower()
+    nombre_normalizado = _norm_cls(nombre_pdf)
+    asunto_normalizado = _norm_cls(asunto)
+    proveedor_normalizado = _norm_cls(nombre_prov)
+
+    if ("confirmacion_pedido" in nombre_archivo
+            or "confirmacion pedido" in nombre_normalizado
+            or "confirmacion pedido" in asunto_normalizado):
+        return {"tipo": TIPO_PEDIDO_ALBARAN, "confianza": CONFIANZA_BAJA,
+                "senales": [], "n_pos": 0, "n_neg": 1}
+    if nombre_archivo.startswith("turnover_"):
+        return {"tipo": TIPO_JUST_BANCARIO, "confianza": CONFIANZA_BAJA,
+                "senales": [], "n_pos": 0, "n_neg": 1}
+    # Anthropic adjunta a veces el Invoice y su Receipt para el mismo cargo.
+    # El recibo no debe convertirse en una segunda factura del trimestre.
+    if "anthropic" in proveedor_normalizado and nombre_archivo.startswith("receipt-"):
+        return {"tipo": TIPO_RECIBO_DUPLICADO, "confianza": CONFIANZA_BAJA,
+                "senales": [], "n_pos": 0, "n_neg": 1}
+
     # Corpus normalizado: texto PDF + nombre archivo + remitente + asunto
     corpus = _norm_cls(
         " ".join([texto_pdf or "", nombre_pdf or "", remitente or "", asunto or ""])

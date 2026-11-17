@@ -175,7 +175,13 @@ def criterio_maestro(entrada) -> dict:
     if entrada is None:
         return None
     ev = entrada.get("estado validacion proveedor", "").strip().lower()
-    if ev == "excluido":
+    estado_defecto = entrada.get("estado por defecto", "").strip().lower()
+    accion_automatica = entrada.get("accion automatica", "").strip().lower()
+    # El Maestro puede venir de versiones anteriores con la columna de
+    # validacion vacia. En ese caso, el estado/accion por defecto sigue siendo
+    # una instruccion explicita y debe prevalecer sobre los fallbacks tecnicos.
+    if (ev == "excluido" or estado_defecto == "excluir"
+            or accion_automatica.startswith("excluir")):
         return {"accion": "excluir"}
     if ev == "pendiente":
         return {"accion": "revisar",
@@ -184,7 +190,7 @@ def criterio_maestro(entrada) -> dict:
         return {"accion": "revisar",
                 "motivo": "Proveedor configurado como Revisar siempre en MAESTRO_PROVEEDORES"}
     if ev == "validado":
-        if "revisar" in entrada.get("accion automatica", "").lower():
+        if "revisar" in accion_automatica:
             return {"accion": "revisar",
                     "motivo": "Accion automatica: Registrar siempre como Revisar"}
         return {"accion": "registrar_con_control"}
@@ -525,7 +531,6 @@ PROVEEDORES_REF_TECNICA = {
     "canva", "anthropic",
     # Proveedores ES con factura sin numero fiscal legible (L-036)
     "workteam", "mayton",    # ropa laboral
-    "tiendanimal",           # suministros
     "textilolius", "textil olius",  # textil
     "vivadtf",               # impresion DTF
     "velilla",               # uniformes (solo cuando tiene total)
@@ -548,7 +553,6 @@ PROVEEDORES_IVA_DEFAULT = {
     # Añadidos en v3.1.0 (L-036): proveedores ES IVA 21% sin desglose en PDF
     "workteam": 21,
     "mayton": 21,
-    "tiendanimal": 21,
     "textilolius": 21,
     "textil olius": 21,
     "vinilosyserigrafia": 21,  # FIX 13 v3.1.0
@@ -925,7 +929,9 @@ def _extraer_datos_felt(texto: str) -> dict:
     Patrones especificos:
     - num  : r"\\b(\\d{3}\\.\\d{3})\\b" (unico formato NNN.NNN con punto en el PDF)
     - fecha: "DD de Mes de YYYY" normalizado a dd/mm/yyyy
-    - total/base: parser generico los captura (TOTAL FACTURA / Base Imponible)
+    - resumen: "Bruto  Base imponible  % IVA  Importe IVA  TOTAL FACTURA".
+      Se extrae aqui porque el parser generico puede confundir el 21 % con el
+      total cuando el PDF pierde los encabezados al convertirlo a texto.
 
     v3.2.0 FASE 4 L-044
     """
@@ -952,6 +958,25 @@ def _extraer_datos_felt(texto: str) -> dict:
         mes_num = _MESES_ES.get(mes_str)
         if mes_num:
             resultado["fecha"] = f"{int(dia):02d}/{mes_num:02d}/{anno}"
+
+    # Resumen fiscal de Felt. Requiere los cinco importes consecutivos para no
+    # confundir precios unitarios o cantidades de las lineas de producto.
+    resumen = re.search(
+        r"(\d{1,3}(?:\.\d{3})*,\d{2})\s+"
+        r"(\d{1,3}(?:\.\d{3})*,\d{2})\s+"
+        r"(\d{1,2})\s*%\s+"
+        r"(\d{1,3}(?:\.\d{3})*,\d{2})\s+"
+        r"(\d{1,3}(?:\.\d{3})*,\d{2})"
+        r"(?=[\s\S]{0,180}TOTAL\s+FACTURA)",
+        texto,
+        re.IGNORECASE,
+    )
+    if resumen:
+        bruto, base, iva_pct, iva_eur, total = resumen.groups()
+        resultado["base"] = parse_importe(base)
+        resultado["iva_pct"] = float(iva_pct)
+        resultado["iva_eur"] = parse_importe(iva_eur)
+        resultado["total"] = parse_importe(total)
 
     return resultado
 
@@ -1290,7 +1315,13 @@ def extraer_datos_pdf(ruta: str) -> dict:
                 datos["num_factura"] = _ft["num_factura"]
             if _ft.get("fecha"):
                 datos["fecha"] = _ft["fecha"]
-            log(f"  [FELT] parser especifico: num={datos.get('num_factura')!r} fecha={datos.get('fecha')!r}")
+            for campo in ("base", "iva_pct", "iva_eur", "total"):
+                if _ft.get(campo) is not None:
+                    datos[campo] = _ft[campo]
+            log(
+                f"  [FELT] parser especifico: num={datos.get('num_factura')!r} "
+                f"fecha={datos.get('fecha')!r} total={datos.get('total')}"
+            )
 
         # GOR Factory especifico (GOR FACTORY, S.A. — ESA73089286)
         # Estructura bilingue FACTURA/INVOICE
